@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PS PRO | Exclusive Mobility</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --amber: #FFC107; --dark: #0A0C10; }
+        body { background: var(--dark); color: #E5E7EB; font-family: 'Outfit', sans-serif; }
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.08); border-radius: 24px; }
+        .btn-gold { background: linear-gradient(135deg, #FFC107, #FF9800); color: #000; font-weight: 800; border-radius: 16px; padding: 14px; width: 100%; box-shadow: 0 10px 20px rgba(255,152,0,0.2); transition: 0.3s; }
+        .btn-gold:active { transform: scale(0.95); }
+        .hide { display: none; }
+        
+        /* Live Meter Animation */
+        .meter-glow { box-shadow: 0 0 20px rgba(255, 193, 7, 0.4); border: 2px solid var(--amber); }
+        .pulse-red { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<header class="p-6 flex justify-between items-center sticky top-0 z-40 bg-black/80 backdrop-blur-lg border-b border-white/5">
+    <div id="logo-trigger">
+        <h1 class="text-amber-500 font-black italic text-2xl tracking-tighter">PS PRO</h1>
+        <p class="text-[8px] font-bold text-green-500 uppercase tracking-widest">Premium Service</p>
+    </div>
+    <div class="flex gap-2 bg-white/5 p-1.5 rounded-2xl">
+        <button onclick="showSection('user')" id="btn-user" class="px-6 py-2.5 rounded-xl text-[10px] font-black bg-amber-500 text-black shadow-lg">USER</button>
+        <button onclick="showSection('driver')" id="btn-driver" class="px-6 py-2.5 rounded-xl text-[10px] font-black">DRIVER</button>
+    </div>
+</header>
+
+<div id="live-meter-ui" class="fixed top-24 left-5 right-5 z-50 hide animate__animated animate__fadeInDown">
+    <div class="glass p-6 meter-glow bg-black/90">
+        <div class="flex justify-between items-center mb-4">
+            <span class="text-[10px] font-bold text-amber-500 uppercase tracking-widest flex items-center gap-2">
+                <div class="w-2 h-2 bg-red-600 rounded-full pulse-red"></div> Live Trip Meter
+            </span>
+            <span id="meter-status" class="text-[9px] bg-white/10 px-2 py-1 rounded text-white">ON RIDE</span>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+            <div class="text-center">
+                <p class="text-[10px] opacity-50 uppercase">Distance</p>
+                <h2 class="text-3xl font-black text-white"><span id="m-dist">0.0</span> <small class="text-xs">KM</small></h2>
+            </div>
+            <div class="text-center border-l border-white/10">
+                <p class="text-[10px] opacity-50 uppercase">Current Fare</p>
+                <h2 class="text-3xl font-black text-amber-500">৳<span id="m-fare">0</span></h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<main class="p-5 max-w-lg mx-auto pb-24">
+    <section id="sec-user">
+        <div class="glass p-6 space-y-4" id="u-form">
+            <h3 class="font-black text-white uppercase text-sm mb-2">Book Your Premium Ride</h3>
+            <input type="text" id="u-from" placeholder="Pickup point" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none">
+            <input type="text" id="u-to" placeholder="Destination" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none">
+            <input type="tel" id="u-phone" placeholder="Mobile Number" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none">
+            
+            <div class="grid grid-cols-4 gap-2 py-2">
+                <div onclick="selectedCat='Bike'" class="p-2 border border-white/10 rounded-xl text-center"><img src="https://cdn-icons-png.flaticon.com/512/1714/1714343.png" class="w-6 mx-auto invert"><p class="text-[8px] mt-1">BIKE</p></div>
+                <div onclick="selectedCat='Car'" class="p-2 border border-white/10 rounded-xl text-center"><img src="https://cdn-icons-png.flaticon.com/512/2736/2736934.png" class="w-6 mx-auto invert"><p class="text-[8px] mt-1">CAR</p></div>
+                <div onclick="selectedCat='Toto'" class="p-2 border border-white/10 rounded-xl text-center"><img src="https://cdn-icons-png.flaticon.com/512/3202/3202926.png" class="w-6 mx-auto invert"><p class="text-[8px] mt-1">TOTO</p></div>
+                <div onclick="selectedCat='Ambulance'" class="p-2 border border-white/10 rounded-xl text-center"><img src="https://cdn-icons-png.flaticon.com/512/1048/1048339.png" class="w-6 mx-auto invert"><p class="text-[8px] mt-1">AMBU</p></div>
+            </div>
+            
+            <button onclick="startBooking()" class="btn-gold">CONFIRM RIDE</button>
+        </div>
+        <div id="u-waiting" class="hide glass p-10 text-center animate__animated animate__pulse animate__infinite">
+            <h2 class="text-xl font-black text-amber-500 mb-2">Searching Driver...</h2>
+            <p class="text-xs opacity-50">আপনার রাইডটি কাছাকাছি ড্রাইভারদের কাছে পাঠানো হয়েছে।</p>
+        </div>
+    </section>
+
+    <section id="sec-driver" class="hide">
+        <div id="dr-auth" class="glass p-10 text-center">
+            <input type="tel" id="dr-login-ph" placeholder="Driver Mobile No" class="w-full bg-white/5 border border-white/10 rounded-xl p-4 outline-none text-center mb-4">
+            <button onclick="loginDriver()" class="btn-gold">LOGIN</button>
+        </div>
+        <div id="dr-dashboard" class="hide space-y-4">
+            <div id="job-board"></div>
+            <button id="btn-finish" class="btn-gold bg-red-600 text-white hide" onclick="finishTrip()">FINISH TRIP & GET PAID</button>
+        </div>
+    </section>
+</main>
+
+<script>
+    // Config
+    const firebaseConfig = {
+        apiKey: "AIzaSyDJmu9uD5rT5ee1jNLpMQaTVIa_-yTrPzw",
+        databaseURL: "https://public-service-11054-default-rtdb.firebaseio.com",
+        projectId: "public-service-11054",
+        appId: "1:639313474404:web:9ac4645e521021c044c071"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let selectedCat = 'Bike';
+    let curRideId = null;
+    let watchId = null;
+    let lastPos = null;
+    let totalDist = 0;
+    const rates = { 'Bike': 10, 'Toto': 15, 'Car': 30, 'Ambulance': 40 };
+
+    // --- Core Functions ---
+    function startBooking() {
+        const from = document.getElementById('u-from').value;
+        const to = document.getElementById('u-to').value;
+        const ph = document.getElementById('u-phone').value;
+        if(!from || !to || !ph) return alert("All fields required");
+
+        const rideRef = db.ref('rides').push();
+        curRideId = rideRef.key;
+        rideRef.set({
+            from, to, phone: ph, cat: selectedCat, status: 'searching', distance: 0, fare: 0
+        });
+
+        document.getElementById('u-form').classList.add('hide');
+        document.getElementById('u-waiting').classList.remove('hide');
+
+        // Listen for acceptance
+        db.ref('rides/'+curRideId).on('value', s => {
+            const data = s.val();
+            if(data.status === 'started') {
+                showMeter(data.distance, data.fare);
+            } else if(data.status === 'finished') {
+                alert("Trip Finished! Final Fare: ৳" + data.fare);
+                location.reload();
+            }
+        });
+    }
+
+    function loginDriver() {
+        const ph = document.getElementById('dr-login-ph').value;
+        db.ref('drivers/'+ph).once('value', s => {
+            if(!s.exists()) return alert("Not Registered");
+            window.curDriver = s.val();
+            document.getElementById('dr-auth').classList.add('hide');
+            document.getElementById('dr-dashboard').classList.remove('hide');
+            loadAvailableJobs();
+        });
+    }
+
+    function loadAvailableJobs() {
+        db.ref('rides').on('value', snap => {
+            const board = document.getElementById('job-board');
+            board.innerHTML = "";
+            snap.forEach(child => {
+                const r = child.val();
+                if(r.status === 'searching' && r.cat === window.curDriver.cat) {
+                    board.innerHTML += `
+                        <div class="glass p-6 mb-4 animate__animated animate__fadeInUp">
+                            <p class="text-xs font-bold text-amber-500 mb-2 uppercase">${r.cat} REQUEST</p>
+                            <p class="text-sm"><b>From:</b> ${r.from}</p>
+                            <p class="text-sm"><b>To:</b> ${r.to}</p>
+                            <button onclick="startTrip('${child.key}')" class="btn-gold mt-4 py-2">START TRIP</button>
+                        </div>`;
+                }
+            });
+        });
+    }
+
+    // --- Meter & Tracking Logic ---
+    function startTrip(rideId) {
+        curRideId = rideId;
+        db.ref('rides/'+rideId).update({ status: 'started', drPhone: window.curDriver.phone });
+        document.getElementById('job-board').classList.add('hide');
+        document.getElementById('btn-finish').classList.remove('hide');
+        
+        if (navigator.geolocation) {
+            watchId = navigator.geolocation.watchPosition(updateLocation, error => console.log(error), {
+                enableHighAccuracy: true
+            });
+        }
+    }
+
+    function updateLocation(pos) {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
+        if (lastPos) {
+            const d = calculateDistance(lastPos.lat, lastPos.lon, lat, lon);
+            totalDist += d;
+            const fare = Math.round(totalDist * rates[window.curDriver.cat]);
+            
+            // Sync with Firebase
+            db.ref('rides/'+curRideId).update({
+                distance: totalDist.toFixed(2),
+                fare: fare
+            });
+            showMeter(totalDist.toFixed(2), fare);
+        }
+        lastPos = { lat, lon };
+    }
+
+    function showMeter(dist, fare) {
+        document.getElementById('live-meter-ui').classList.remove('hide');
+        document.getElementById('m-dist').innerText = dist;
+        document.getElementById('m-fare').innerText = fare;
+    }
+
+    function finishTrip() {
+        navigator.geolocation.clearWatch(watchId);
+        db.ref('rides/'+curRideId).update({ status: 'finished' });
+        alert("Trip Complete!");
+        location.reload();
+    }
+
+    function calculateDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; // Earth radius in km
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    function showSection(id) {
+        document.getElementById('sec-user').classList.toggle('hide', id !== 'user');
+        document.getElementById('sec-driver').classList.toggle('hide', id !== 'driver');
+    }
+</script>
+
+</body>
+</html>
